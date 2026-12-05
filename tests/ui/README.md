@@ -52,6 +52,8 @@ npm run test:ui
 npm run report
 ```
 
+The Playwright config limits execution to two workers to reduce contention while parallel tests create inventory and financial records.
+
 ## Current UI regression coverage
 
 - Frontend reachability

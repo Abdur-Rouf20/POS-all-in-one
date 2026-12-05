@@ -3,8 +3,9 @@ import { test, expect } from '../fixtures/auth.js';
 test('owner can filter dashboard analytics and export its data', async ({ ownerPage }) => {
   await ownerPage.goto('/');
   await expect(ownerPage.getByLabel('Period')).toBeVisible();
-  await expect(ownerPage.getByText('Gross profit', { exact: true })).toBeVisible();
-  await expect(ownerPage.getByText('Net profit', { exact: true })).toBeVisible();
+  const dashboardMetrics = ownerPage.locator('.stats-grid .stat-label');
+  await expect(dashboardMetrics.filter({ hasText: 'Gross profit' })).toBeVisible();
+  await expect(dashboardMetrics.filter({ hasText: 'Net profit' })).toBeVisible();
 
   await ownerPage.getByLabel('Period').selectOption('today');
   await expect(ownerPage.getByLabel('From')).toHaveValue(new Date().toISOString().slice(0, 10));
@@ -12,7 +13,7 @@ test('owner can filter dashboard analytics and export its data', async ({ ownerP
   await ownerPage.getByLabel('Period').selectOption('custom');
   await ownerPage.getByLabel('From').fill('2025-01-01');
   await ownerPage.getByLabel('To').fill('2025-01-31');
-  await expect(ownerPage.getByText(/2025-01-01\s+to\s+2025-01-31/)).toBeVisible();
+  await expect(ownerPage.getByText(/2025-01-01\s+to\s+2025-01-31/i)).toBeVisible();
 
   await ownerPage.evaluate(() => { window.__printCalls = 0; window.print = () => { window.__printCalls += 1; }; });
   await ownerPage.getByRole('button', { name: 'Print / PDF' }).click();

@@ -15,8 +15,9 @@ test('owner can record a mixed money receipt and review the customer ledger', as
   const receiptForm = ownerPage.locator('form').last();
   await fieldControl(receiptForm, 'Receipt amount').fill('10');
   await fieldControl(receiptForm, 'Payment method').selectOption('mixed');
-  await fieldControl(receiptForm, 'Cash').fill('6');
-  await fieldControl(receiptForm, 'Bangla QR').fill('4');
+  const splitPaymentFields = receiptForm.locator('.mixed-payment-box .field');
+  await splitPaymentFields.filter({ hasText: 'Cash' }).locator('input').fill('6');
+  await splitPaymentFields.filter({ hasText: 'Bangla QR' }).locator('input').fill('4');
   await expect(receiptForm.getByText('Payment amounts match')).toBeVisible();
   await receiptForm.getByRole('button', { name: 'Create money receipt' }).click();
   await expect(ownerPage.locator('.alert.success')).toContainText('created successfully');
@@ -24,7 +25,7 @@ test('owner can record a mixed money receipt and review the customer ledger', as
   const receiptRow = ownerPage.getByRole('row').filter({ hasText: customer.customerName });
   await expect(receiptRow).toContainText('Mixed payment');
   await receiptRow.getByRole('link').click();
-  await expect(ownerPage.getByRole('heading', { name: 'Money receipt' })).toBeVisible();
+  await expect(ownerPage.getByRole('heading', { name: 'Money receipt', level: 1 })).toBeVisible();
   await expect(ownerPage.getByRole('article')).toContainText(customer.customerName);
 
   await ownerPage.goto('/customers');
