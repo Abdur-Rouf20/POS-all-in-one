@@ -77,6 +77,25 @@ export default function Dashboard({ t, settings, lang }) {
     <StatCard key={label} label={label} value={value} caption={caption} icon={icon} tone={tone}/>
   );
   const max = Math.max(1, ...(data?.productPerformance || []).map(row => row.sales));
+  const printDashboard = () => {
+    const printDate = new Date();
+    const dateForFilename = [
+      String(printDate.getDate()).padStart(2, '0'),
+      String(printDate.getMonth() + 1).padStart(2, '0'),
+      printDate.getFullYear()
+    ].join('-');
+    const previousTitle = document.title;
+    const restoreTitle = () => { document.title = previousTitle; };
+    window.addEventListener('afterprint', restoreTitle, { once: true });
+    document.title = `Dashboard report ${dateForFilename}`;
+    try {
+      window.print();
+    } catch (printError) {
+      window.removeEventListener('afterprint', restoreTitle);
+      restoreTitle();
+      throw printError;
+    }
+  };
 
   useEffect(() => {
     if (preset === 'today') {
@@ -106,7 +125,25 @@ export default function Dashboard({ t, settings, lang }) {
       .finally(() => setLoading(false));
   }, [from, to, all]);
 
+  const printMetrics = [
+    [t.netSales, money(data?.netRevenue), t.invoiceTotalsLessReturns],
+    [t.invoiceCount, data?.invoiceCount ?? '—', t.inSelectedPeriod],
+    [t.productCount, data?.products ?? '—', t.activeCatalog],
+    [t.lowStock, data?.lowStock ?? '—', t.lowStockUnits],
+    [t.customerDue, money(data?.totalDue), t.dueInPeriod],
+    [t.returnsMetric, money(data?.returns), t.refundValue],
+    ...(owner ? [
+      [t.grossProfit, money(data?.grossProfit), t.afterCostOfGoods],
+      [t.expenses, money(data?.expenses), t.recordedShopExpenses],
+      [t.netProfit, money(data?.netProfit), t.lessExpenses],
+      [t.stockCostValue, money(data?.stockCostValue), t.confirmedPurchaseCosts],
+      [t.stockRetailValue, money(data?.stockRetailValue), t.currentSellingValue],
+      [t.stockQuantity, data?.stockQty ?? 0, t.currentUnits]
+    ] : [])
+  ];
+
   return <>
+    <div className="dashboard-screen-only">
     <div className="page-heading no-print">
       <div>
         <div className="eyebrow">{t.dashboardAnalytics}</div>
@@ -115,7 +152,7 @@ export default function Dashboard({ t, settings, lang }) {
       </div>
       <div className="dashboard-actions">
         <button className="button secondary" onClick={() => exportDashboard(data, from, to, owner, t)} disabled={!data}><Download size={16}/> {t.exportCsv}</button>
-        <button className="button secondary" onClick={() => window.print()} disabled={!data}><Printer size={16}/> {t.print}</button>
+        <button className="button secondary" onClick={printDashboard} disabled={!data}><Printer size={16}/> {t.print}</button>
         <Link className="button primary" to="/invoices/new">＋ {t.newInvoice}</Link>
       </div>
     </div>
@@ -145,10 +182,6 @@ export default function Dashboard({ t, settings, lang }) {
       </div>
     </div>
     {error && <div className="alert error">{error}</div>}
-    <div className="dashboard-print-header">
-      <h1>{settings?.businessName || 'My POS Store'} — {t.dashboardReport}</h1>
-      <p>{from} {t.to} {to}</p>
-    </div>
     <div className="stats-grid">
       {stat(t.netSales, money(data?.netRevenue), t.invoiceTotalsLessReturns, Banknote, 'green')}
       {stat(t.invoiceCount, data?.invoiceCount ?? '—', t.inSelectedPeriod, ReceiptText, 'violet')}
@@ -242,5 +275,123 @@ export default function Dashboard({ t, settings, lang }) {
         </table>
       </div>
     </div>
+    </div>
+    <section className="dashboard-report-print-only">
+      <header className="dashboard-report-print-header">
+        <div>
+          <h1>{settings?.businessName || 'Simple POS'} — {t.dashboardReport}</h1>
+        </div>
+        <div className="dashboard-report-print-date">
+          <span>{new Date().toLocaleDateString('en-GB')}</span>
+        </div>
+      </header>
+      <p className="dashboard-report-print-range">
+        <strong>{t.from}:</strong> {from ? new Date(`${from}T00:00:00`).toLocaleDateString('en-GB') : '—'}
+        {' · '}
+        <strong>{t.to}:</strong> {to ? new Date(`${to}T00:00:00`).toLocaleDateString('en-GB') : '—'}
+        {owner && all && <> · {t.allBranchesOption}</>}
+      </p>
+      <section className="dashboard-report-print-section dashboard-report-print-section-compact">
+        <h2>{t.dashboardAnalytics}</h2>
+        <div className="dashboard-report-print-metrics">
+        {printMetrics.map(([label, value, caption]) => (
+          <div className="dashboard-report-print-metric" key={label}>
+            <strong>{label}</strong>
+            <span>{value}</span>
+            <small>{caption}</small>
+          </div>
+        ))}
+        </div>
+        {owner && data?.costCoverage?.unknownCostQuantity > 0 && (
+          <p className="dashboard-report-print-note">
+            {t.partialProfit.replace('{count}', data.costCoverage.unknownCostQuantity)}
+          </p>
+        )}
+      </section>
+      {owner && <>
+        <section className="dashboard-report-print-section dashboard-report-print-section-compact">
+          <h2>{t.paymentCollection}</h2>
+          <table>
+            <thead><tr><th>{t.metric}</th><th className="right">{t.value}</th></tr></thead>
+            <tbody>
+              <tr><td>{t.cash}</td><td className="right">{money(data?.cashCollected)}</td></tr>
+              <tr><td>{t.banglaQr}</td><td className="right">{money(data?.qrCollected)}</td></tr>
+            </tbody>
+          </table>
+        </section>
+        <section className="dashboard-report-print-section dashboard-report-print-section-compact">
+          <h2>{t.expenseCategories}</h2>
+          <table>
+            <thead><tr><th>{t.category}</th><th className="right">{t.amount}</th></tr></thead>
+            <tbody>
+              {Object.entries(data?.expenseByCategory || {}).length
+                ? Object.entries(data.expenseByCategory).map(([name, value]) => (
+                  <tr key={name}>
+                    <td>{t[categoryKeys[name]] || name}</td>
+                    <td className="right">{money(value)}</td>
+                  </tr>
+                ))
+                : <tr><td colSpan="2">{t.noExpensesPeriod}</td></tr>}
+            </tbody>
+          </table>
+        </section>
+        {data?.branchComparison?.length > 0 && (
+          <section className="dashboard-report-print-section">
+            <h2>{t.branchComparison}</h2>
+            <table>
+              <thead><tr><th>{t.branch}</th><th className="right">{t.sales}</th><th className="right">{t.returnsMetric}</th><th className="right">{t.expenses}</th><th className="right">{t.netSales}</th></tr></thead>
+              <tbody>
+                {data.branchComparison.map(branch => (
+                  <tr key={branch.branchId}>
+                    <td>{branch.name}</td>
+                    <td className="right">{money(branch.sales)}</td>
+                    <td className="right">{money(branch.returns)}</td>
+                    <td className="right">{money(branch.expenses)}</td>
+                    <td className="right">{money(branch.netRevenue)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
+      </>}
+      <section className="dashboard-report-print-section">
+        <h2>{t.topProductPerformance}</h2>
+        <table>
+          <thead><tr><th>{t.product}</th><th className="right">{t.quantity}</th><th className="right">{t.sales}</th>{owner && <th className="right">{t.grossProfit}</th>}</tr></thead>
+          <tbody>
+            {data?.productPerformance?.length
+              ? data.productPerformance.map(product => (
+                <tr key={product.name}>
+                  <td>{product.name}</td>
+                  <td className="right">{product.quantity} {t.units}</td>
+                  <td className="right">{money(product.sales)}</td>
+                  {owner && <td className="right">{t.grossProfitEstimate.replace('{amount}', money(product.profit))}</td>}
+                </tr>
+              ))
+              : <tr><td colSpan={owner ? 4 : 3}>{t.noSalesPeriod}</td></tr>}
+          </tbody>
+        </table>
+      </section>
+      <section className="dashboard-report-print-section">
+        <h2>{t.recentInvoices}</h2>
+        <table>
+          <thead><tr><th>{t.invoice}</th><th>{t.customer}</th><th>{t.date}</th><th>{t.status}</th><th className="right">{t.total}</th></tr></thead>
+          <tbody>
+            {data?.latestInvoices?.length
+              ? data.latestInvoices.map(invoice => (
+                <tr key={invoice._id}>
+                  <td>{invoice.invoiceNo}</td>
+                  <td>{invoice.customerName || t.walkInCustomer}</td>
+                  <td>{invoice.invoiceDate ? new Date(invoice.invoiceDate).toLocaleDateString(locale) : '—'}</td>
+                  <td>{t[invoice.paymentStatus || invoice.status] || t.unpaid}</td>
+                  <td className="right">{money(invoice.total)}</td>
+                </tr>
+              ))
+              : <tr><td colSpan="5">{t.noInvoicesYet}</td></tr>}
+          </tbody>
+        </table>
+      </section>
+    </section>
   </>;
 }

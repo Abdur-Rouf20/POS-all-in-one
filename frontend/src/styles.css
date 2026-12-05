@@ -1694,6 +1694,7 @@ tbody tr:hover {
 .report-all-branches{display:flex!important;align-items:center;gap:8px;padding-bottom:9px}
 .report-all-branches input{width:auto}
 .report-print-header,.dashboard-print-header{display:none}
+.dashboard-report-print-only{display:none}
 .report-summary{margin:14px 0}
 .report-summary .stat-card{display:flex;flex-direction:column;gap:8px}
 .report-summary .stat-card strong{font-size:19px}
@@ -1704,9 +1705,32 @@ tbody tr:hover {
 @media(max-width:760px){.dashboard-actions,.report-actions{width:100%}.dashboard-actions .button,.report-actions .button{flex:1}.report-filter-grid label{min-width:100%}}
 @media print{
   @page{size:landscape;margin:12mm}
+  @page dashboard-report{size:A4 portrait;margin:12mm}
   body{background:#fff!important;color:#111!important}
-  .sidebar,.topbar,.branch-strip,.no-print,.sidebar-bottom,.error-banner{display:none!important}
-  .app-shell,.main,.page-wrap{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+  .app-shell > .sidebar,.app-shell > .sidebar-backdrop,.sidebar,.sidebar-backdrop,.topbar,.branch-strip,.no-print,.sidebar-bottom,.error-banner{display:none!important;visibility:hidden!important}
+  #root,.app-shell,.main,.page-wrap,html,body{display:block!important;page:dashboard-report!important;width:100%!important;max-width:none!important;min-height:0!important;height:auto!important;overflow:visible!important;margin:0!important;padding:0!important}
+  .dashboard-screen-only{display:none!important}
+  .dashboard-report-print-only{display:block!important;page:dashboard-report!important;min-height:0!important;height:auto!important;overflow:visible!important;color:#000;font-family:Arial,sans-serif}
+  .dashboard-report-print-header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:0 0 8px;border-bottom:2px solid #000}
+  .dashboard-report-print-header h1{font-size:20px;margin:0}
+  .dashboard-report-print-date{font-size:11px}
+  .dashboard-report-print-range{margin:10px 0 16px;font-size:11px}
+  .dashboard-report-print-section{margin:0 0 18px;overflow:visible}
+  .dashboard-report-print-section:last-child{margin-bottom:0}
+  .dashboard-report-print-section-compact{break-inside:avoid;page-break-inside:avoid}
+  .dashboard-report-print-section h2{font-size:14px;margin:0 0 7px;padding-bottom:4px;border-bottom:1px solid #000;break-after:avoid}
+  .dashboard-report-print-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px;margin:0}
+  .dashboard-report-print-metric{display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:5px 0;border-bottom:1px solid #000;break-inside:avoid}
+  .dashboard-report-print-metric strong{font-size:10px}
+  .dashboard-report-print-metric span{font-size:11px;text-align:right}
+  .dashboard-report-print-metric small{grid-column:1/-1;font-size:9px}
+  .dashboard-report-print-note{font-size:10px}
+  .dashboard-report-print-section table{width:100%;border-collapse:collapse}
+  .dashboard-report-print-section thead{display:table-header-group}
+  .dashboard-report-print-section tr{break-inside:avoid}
+  .dashboard-report-print-section th,.dashboard-report-print-section td{font-size:9px!important;padding:5px!important;border:1px solid #000!important;color:#000!important;background:#fff!important}
+  .dashboard-report-print-section th{text-align:left}
+  .dashboard-report-print-section .right{text-align:right}
   .panel,.stat-card{box-shadow:none!important;border:1px solid #ddd!important;break-inside:avoid}
   .report-print-header,.dashboard-print-header{display:block!important;margin:0 0 14px}
   .dashboard-print-header h1{font-size:20px;margin:0 0 5px}
