@@ -22,7 +22,7 @@ npm install
 npx playwright install chromium
 ```
 
-Set `POS_OWNER_EMAIL` and `POS_OWNER_PASSWORD` in `tests/ui/.env`. Do not commit this file. Optional Salesman credentials enable the Salesman access test.
+Set `POS_OWNER_EMAIL` and `POS_OWNER_PASSWORD` in `tests/ui/.env`; set `POS_SALESMAN_EMAIL` and `POS_SALESMAN_PASSWORD` to run Salesman-specific coverage. Do not commit this file.
 
 ## Run the application
 
@@ -52,18 +52,24 @@ npm run test:ui
 npm run report
 ```
 
-## Current Phase 9 coverage
+## Current UI regression coverage
 
 - Frontend reachability
 - Backend health endpoint
 - Valid Owner login
 - Invalid login error handling
 - Owner logout
-- Owner navigation visibility
-- Owner navigation to core read-only pages
-- Optional Salesman assigned-branch and owner-only navigation checks
+- Owner and Salesman navigation and role access
+- Category, product, branch and Salesman account management
+- Stock receiving and Owner/Salesman cost visibility
+- Invoice creation, editing, search, payment validation and customer linking
+- Money receipts, customer ledger and notification-consent eligibility
+- Partial sales returns and both due-adjustment and mixed-refund settlement
+- Expense create, filter, edit and delete
+- Dashboard/report filters and CSV exports
+- Store settings preview and save/restore
 
-These are initial smoke/regression tests, not complete business-workflow coverage. They do not create, edit, delete, receive stock, issue invoices, or change financial records.
+The workflow tests create records and change financial/inventory data. Values are uniquely named per run, but not every business record can be deleted through the application; run the suite only against an isolated, disposable test database. Notification tests verify eligibility and deliberately do not queue messages.
 
 ## Reports and evidence
 
@@ -75,7 +81,7 @@ Open the HTML report with `npm run report`.
 
 ## Important safety notes
 
-- Tests use the same application and database as the normal POS environment, as agreed for this project.
-- The current Phase 9 suite is intentionally read-only except for authentication/session activity.
+- Configure `BASE_URL` and `API_BASE_URL` to an isolated test deployment and disposable database. Do not point the suite at production or a shared live POS database.
+- The suite uses the application UI for test data setup and does not rely on fixed seeded customer/product IDs. Owner and Salesman credentials are read from `.env`.
+- Some created records (for example invoices, returns and stock batches) have no UI delete flow and remain until the test database is reset.
 - Never put credentials in test source code or commit `.env`.
-- Later phases will add tagged test data and cleanup rules before introducing create/update/delete workflows.

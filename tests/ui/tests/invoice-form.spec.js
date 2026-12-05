@@ -15,9 +15,24 @@ test.describe('Invoice creation release-readiness checks', () => {
   test('discount mode, discount value and tax rate are editable', async ({ ownerPage }) => {
     await expect(ownerPage.getByLabel('Discount type')).toBeVisible();
     await expect(ownerPage.getByLabel('Discount value')).toBeEditable();
-    await expect(ownerPage.getByLabel('Tax rate (%)')).toBeEditable();
+    await expect(ownerPage.getByLabel('VAT (%)')).toBeEditable();
     await expect(ownerPage.getByRole('option', { name: 'Fixed amount (৳)' })).toBeAttached();
     await expect(ownerPage.getByRole('option', { name: 'Percentage (%)' })).toBeAttached();
+  });
+
+  test('invoice lines can be added and mixed payment cannot be saved until amounts match', async ({ ownerPage }) => {
+    await ownerPage.getByRole('button', { name: 'Add item' }).click();
+    await expect(ownerPage.getByRole('combobox', { name: 'Search products by name, SKU or barcode' })).toHaveCount(2);
+    await ownerPage.getByRole('button', { name: 'Remove item' }).last().click();
+    await expect(ownerPage.getByRole('combobox', { name: 'Search products by name, SKU or barcode' })).toHaveCount(1);
+
+    await ownerPage.getByLabel('Payment method').selectOption('mixed');
+    await ownerPage.getByLabel('Amount paid now').fill('10');
+    await ownerPage.getByLabel('Cash').fill('4');
+    await ownerPage.getByLabel('Bangla QR').fill('5');
+    await expect(ownerPage.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+    await ownerPage.getByLabel('Bangla QR').fill('6');
+    await expect(ownerPage.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
   });
 
   test('product picker supports searching by name, SKU or barcode', async ({ ownerPage }) => {
