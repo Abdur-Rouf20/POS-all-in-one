@@ -28,6 +28,7 @@ export function fieldControl(container, label) {
 export async function selectProductByName(page, productName) {
   const productSelect = fieldControl(page.locator('form').last(), 'Existing product');
   const productOption = productSelect.locator('option').filter({ hasText: productName }).first();
+  await expect(productOption).toHaveCount(1, { timeout: 15_000 });
   const productId = await productOption.getAttribute('value');
   expect(productId, `No selectable inventory option found for "${productName}".`).toBeTruthy();
   await productSelect.selectOption(productId);
@@ -82,14 +83,23 @@ export async function createInvoice(page, productName, options = {}) {
   });
   await productPicker.fill(productName);
   await page.getByRole('option', { name: new RegExp(productName) }).click();
+  await expect(productPicker).toHaveValue(new RegExp(productName));
 
   await page.getByLabel('Qty').fill(String(quantity));
   await page.getByLabel('Unit price').fill(String(options.unitPrice || 20));
   await page.getByLabel('VAT (%)').fill('0');
   await page.getByLabel('Amount paid now').fill(String(paidAmount));
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await page.waitForURL(/\/invoices\/[^/]+$/);
-  await expect(page.getByText(customerName, { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Invoice details', exact: true, level: 1 })).toBeVisible();
+  await page.getByRole('link', { name: 'View customer account' }).click();
+  await page.waitForURL(/\/customers\/[^/]+$/);
+  await expect(page.getByRole('heading', { name: customerName, exact: true })).toBeVisible();
 
-  return { customerName, customerPhone };
+  const customerHistory = page.locator('section.panel')
+    .filter({ has: page.getByRole('heading', { name: 'Customer transaction history' }) });
+  const invoiceLink = customerHistory.getByRole('link');
+  await expect(invoiceLink).toBeVisible();
+  const invoiceNumber = (await invoiceLink.innerText()).trim();
+
+  return { customerName, customerPhone, invoiceNumber };
 }

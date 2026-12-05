@@ -6,12 +6,13 @@ test('owner can create, revise, find and open an invoice', async ({ ownerPage })
   const customerName = uniqueName('UI invoice customer');
   const customerPhone = uniquePhone();
 
-  await createInvoice(ownerPage, productName, {
+  const customer = await createInvoice(ownerPage, productName, {
     customerName,
     customerPhone,
     quantity: 2,
     paidAmount: '10'
   });
+  await ownerPage.getByRole('link', { name: customer.invoiceNumber, exact: true }).click();
   await expect(ownerPage.getByRole('heading', { name: 'Invoice details' })).toBeVisible();
   await expect(ownerPage.locator('.print-totals')).toContainText(/30\.00/);
 
@@ -20,12 +21,14 @@ test('owner can create, revise, find and open an invoice', async ({ ownerPage })
   await expect.poll(() => ownerPage.evaluate(() => window.__printCalls)).toBe(1);
 
   await ownerPage.getByRole('link', { name: 'Edit', exact: true }).click();
-  await ownerPage.getByLabel('Reason for editing this invoice').fill('Correct the invoice note');
-  await ownerPage.getByLabel('Notes').fill('UI workflow revision');
+  await expect(ownerPage.getByLabel('Qty')).toHaveValue('2');
+  await ownerPage.getByLabel('Reason for editing this invoice').fill('Correct invoice quantity');
+  await ownerPage.getByLabel('Qty').fill('3');
+  await expect(ownerPage.locator('.totals-panel')).toContainText(/60\.00/);
   await ownerPage.getByRole('button', { name: 'Update invoice' }).click();
   await ownerPage.waitForURL(/\/invoices\/[^/]+$/);
-  await expect(ownerPage.getByText('Correct the invoice note')).toBeVisible();
-  await expect(ownerPage.getByText('UI workflow revision')).toBeVisible();
+  await expect(ownerPage.getByText('Correct invoice quantity', { exact: true })).toBeVisible();
+  await expect(ownerPage.locator('.print-grand')).toContainText(/60\.00/);
 
   await ownerPage.goto('/invoices');
   await ownerPage.getByPlaceholder('Search invoice, customer, phone').fill(customerPhone);
@@ -65,6 +68,7 @@ test('salesman can receive stock and create an invoice without owner cost contro
   await expect(salesmanPage.locator('.alert.success')).toContainText('Stock received successfully');
 
   const invoiceCustomer = await createInvoice(salesmanPage, productName, { paidAmount: '0' });
+  await salesmanPage.getByRole('link', { name: invoiceCustomer.invoiceNumber, exact: true }).click();
   await expect(salesmanPage.getByRole('heading', { name: 'Invoice details' })).toBeVisible();
   await expect(salesmanPage.getByRole('link', { name: 'Edit', exact: true })).toHaveCount(0);
   await expect(salesmanPage.getByText(invoiceCustomer.customerName, { exact: true })).toBeVisible();

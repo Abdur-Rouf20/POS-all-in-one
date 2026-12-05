@@ -48,12 +48,15 @@ test.describe('Invoice creation release-readiness checks', () => {
     await expect(openMenu).toBeVisible();
     await openMenu.click();
 
-    await expect(ownerPage.getByRole('button', { name: 'Close menu' })).toBeVisible();
+    const closeMenuButton = ownerPage.locator('.sidebar-close');
+    await expect(closeMenuButton).toBeVisible();
     await expect(ownerPage.locator('.sidebar-scroll')).toHaveCSS('overflow-y', 'auto');
     await expect(ownerPage.getByRole('link', { name: 'Money Receipts' })).toBeVisible();
+    await closeMenuButton.click();
     await ownerPage.getByRole('button', { name: 'বাংলা' }).click();
+    await ownerPage.locator('.menu-toggle').click();
     await expect(ownerPage.getByRole('link', { name: 'মানি রিসিপ্ট' })).toBeVisible();
-    await expect(ownerPage.getByRole('button', { name: 'মেনু বন্ধ করুন' })).toBeVisible();
+    await expect(closeMenuButton).toHaveAccessibleName('মেনু বন্ধ করুন');
 
     const dimensions = await ownerPage.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth }));
     expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport);

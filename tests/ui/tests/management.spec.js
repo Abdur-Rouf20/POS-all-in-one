@@ -9,7 +9,7 @@ test('owner can create and edit a branch, then assign a salesman account', async
   await ownerPage.goto('/branches');
   await ownerPage.getByLabel('Branch name').fill(branchName);
   await ownerPage.getByLabel('Branch code').fill(branchCode);
-  await ownerPage.getByLabel('Branch phone number').fill('01312345678');
+  await ownerPage.getByLabel('Phone', { exact: true }).fill('01312345678');
   await ownerPage.getByRole('button', { name: 'Create branch' }).click();
   await expect(ownerPage.getByRole('status')).toContainText('Branch created successfully');
 
