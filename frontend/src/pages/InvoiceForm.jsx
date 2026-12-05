@@ -407,7 +407,7 @@ export default function InvoiceForm({ t, settings, lang }) {
                       <label htmlFor={`batch-${index}`}>{t.manualBatchOverride}</label>
                       <select id={`batch-${index}`} value={item.batchId || ''} onChange={e => chooseBatch(index, e.target.value)}>
                         <option value="">{t.fifoOldestFirst}</option>
-                        {(batchOptions[item.product] || []).map(batch => (
+                        {(batchOptions[item.product] || []).filter(batch => batch.quantity > 0).map(batch => (
                           <option key={batch._id} value={batch._id}>{batch.batchNo} · {t.available}: {batch.quantity} · {t.sellingPrice}: {money(batch.sellingPrice)}</option>
                         ))}
                       </select>
